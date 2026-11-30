@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { Eye, EyeOff, PackageOpen, PackagePlus, Pencil, Plus, ScanBarcode, Search, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, PackageOpen, PackagePlus, Pencil, Plus, ScanBarcode, ScanText, Search, Trash2, X } from "lucide-react";
 import { Escaner } from "@/components/escaner";
 import { Dialogo, campo } from "@/components/dialogo";
 import { MAX_FILAS, PLANTILLA, PLANTILLA_CSV, type ErrorFila } from "@/lib/importar";
 import { cambiarActivo, editarProducto, eliminarProducto, importarProductos, reabastecer } from "./acciones";
+import { EscanearLista } from "./escanear-lista";
 
 type Producto = { id: string; nombre: string; precio: number; stock: number; codigoBarras: string | null; activo: boolean };
 type Modal = { tipo: "editar" | "reabastecer" | "eliminar"; p: Producto } | null;
@@ -28,6 +29,7 @@ export function Inventario({ productos }: { productos: Producto[] }) {
   const [busqueda, setBusqueda] = useState("");
   const [modal, setModal] = useState<Modal>(null);
   const [importando, setImportando] = useState(false);
+  const [escaneando, setEscaneando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [guardando, startTransition] = useTransition();
 
@@ -83,6 +85,12 @@ export function Inventario({ productos }: { productos: Producto[] }) {
               className="flex h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 font-semibold shadow-sm transition-colors hover:bg-slate-50"
             >
               📤 Importar productos
+            </button>
+            <button
+              onClick={() => setEscaneando(true)}
+              className="flex h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 font-semibold shadow-sm transition-colors hover:bg-slate-50"
+            >
+              <ScanText className="h-5 w-5" aria-hidden /> Escanear lista
             </button>
             <Link
               href="/productos/nuevo"
@@ -200,6 +208,15 @@ export function Inventario({ productos }: { productos: Producto[] }) {
       )}
 
       {importando && <Importar onCerrar={() => setImportando(false)} />}
+      {escaneando && (
+        <EscanearLista
+          onCerrar={() => setEscaneando(false)}
+          onListo={(texto) => {
+            setEscaneando(false);
+            setAviso({ ok: true, texto });
+          }}
+        />
+      )}
 
       {aviso && (
         <div

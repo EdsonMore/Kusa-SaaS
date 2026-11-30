@@ -25,6 +25,9 @@ export default async function Boleta({ params }: { params: Promise<{ id: string 
           hora: string;
           metodo: Metodo;
           total: number;
+          igv: number;
+          cliente_nombre: string | null;
+          cliente_ruc: string | null;
           recibido: number | null;
           vuelto: number | null;
           cajero: string;
@@ -34,6 +37,7 @@ export default async function Boleta({ params }: { params: Promise<{ id: string 
         }[]
       >`
         select v.serie, v.correlativo, v.metodo_pago::text metodo, v.total::float8 total,
+          v.igv::float8 igv, v.cliente_nombre, v.cliente_ruc,
           v.monto_recibido::float8 recibido, v.vuelto::float8 vuelto,
           to_char(v.created_at at time zone 'America/Lima', 'DD/MM/YYYY') fecha,
           to_char(v.created_at at time zone 'America/Lima', 'HH24:MI') hora,
@@ -48,6 +52,7 @@ export default async function Boleta({ params }: { params: Promise<{ id: string 
       where i.venta_id = ${id}::uuid order by p.nombre`,
   ] as const);
   if (!venta) notFound();
+  const factura = venta.cliente_ruc?.length === 11;
 
   return (
     <main className="min-h-dvh bg-slate-100 p-4 text-black print:bg-white print:p-0">
@@ -62,7 +67,7 @@ export default async function Boleta({ params }: { params: Promise<{ id: string 
             <p>RUC: {venta.ruc || "—"}</p>
             {venta.direccion && <p>{venta.direccion}</p>}
             <Separador />
-            <p className="font-bold">BOLETA DE VENTA ELECTRÓNICA</p>
+            <p className="font-bold">{factura ? "FACTURA ELECTRÓNICA" : "BOLETA DE VENTA ELECTRÓNICA"}</p>
             <p className="text-lg font-black print:text-sm">{numeroBoleta(venta)}</p>
           </header>
           <Separador />
@@ -70,6 +75,15 @@ export default async function Boleta({ params }: { params: Promise<{ id: string 
           <Fila izq="Hora" der={venta.hora} />
           <Fila izq="Cajero" der={venta.cajero} />
           <Fila izq="Pago" der={METODOS[venta.metodo]} />
+          <Separador />
+          <p>
+            {factura ? "Razón social" : "Cliente"}: {venta.cliente_nombre || "Varios"}
+          </p>
+          {venta.cliente_ruc && (
+            <p>
+              {factura ? "RUC" : "DNI"}: {venta.cliente_ruc}
+            </p>
+          )}
           <Separador />
           <div className="flex justify-between gap-2 font-bold">
             <span>DESCRIPCIÓN</span>
@@ -82,6 +96,9 @@ export default async function Boleta({ params }: { params: Promise<{ id: string 
             </div>
           ))}
           <Separador />
+          {/* Los precios ya incluyen IGV: aquí solo se desglosa */}
+          <Fila izq="Subtotal" der={soles(venta.total - venta.igv)} />
+          <Fila izq="IGV (18%)" der={soles(venta.igv)} />
           <div className="flex justify-between text-xl font-black print:text-sm">
             <span>TOTAL</span>
             <span>{soles(venta.total)}</span>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { auth } from "@/auth";
 import { comoUsuario } from "@/lib/db";
-import { Aviso, Boton, Campo } from "@/components/form-bodega";
+import { Aviso, Boton, Campo, EnlacesLegales } from "@/components/form-bodega";
 import { AppShell } from "@/components/app-shell";
 
 const ERRORES: Record<string, string> = {
@@ -77,6 +77,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
             />
             <Boton cargando="Guardando…">Guardar cambios</Boton>
           </form>
+          <EnlacesLegales />
         </div>
       </div>
     </AppShell>

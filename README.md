@@ -1,110 +1,91 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# Kusa · La caja de tu bodega, ordenada
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+**Kusa** es un SaaS de punto de venta e inventario pensado para bodegas y pequeños comercios del Perú. Funciona en celular, tablet y PC: vende con lector de código de barras o la cámara, cobra con vuelto exacto, emite boleta o factura con IGV desglosado y cierra tu caja en un toque.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+Cada bodega es un *tenant* aislado a nivel de base de datos (Row Level Security de PostgreSQL), con roles de **dueño** y **vendedor**.
 
-## Features
+---
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+## Funcionalidades
 
-## Demo
+| Módulo | Qué hace |
+| --- | --- |
+| **Caja (POS)** | Búsqueda por nombre o código, escáner por cámara o lector USB, teclado de cantidades, cobro en efectivo (con vuelto), Yape, Plin o tarjeta. |
+| **Boleta / Factura** | Datos opcionales del cliente: sin datos sale *Cliente: Varios*; con DNI (8 dígitos) boleta **B001**; con RUC (11 dígitos) y razón social, factura **F001**. Numeración correlativa por serie y bodega. Formato para impresora térmica de 80 mm. |
+| **IGV 18%** | Los precios de la caja ya incluyen IGV; el comprobante desglosa *Subtotal*, *IGV (18%)* y *Total*. La BD calcula y guarda el IGV de cada venta. |
+| **Inventario** | Alta, edición, reabastecimiento, activar/desactivar y alertas de stock bajo. |
+| **Importación masiva** | Excel/CSV con plantilla descargable (hasta 5 000 productos por carga). |
+| **Escanear lista (OCR)** | Foto del cuaderno con la cámara, imagen o PDF del proveedor. El texto se extrae en el navegador (pdf.js y Tesseract.js, también para PDF escaneados) y se muestra en una tabla editable para confirmar antes de importar. |
+| **Dashboard y reportes** | Ventas por periodo, método de pago y producto; exportación CSV; cierre de caja imprimible. |
+| **Vendedores** | El dueño crea cuentas de vendedor; cada vendedor solo ve sus ventas del día. |
+| **Legal** | Registro con aceptación obligatoria de [Términos](app/terminos/page.tsx) y [Privacidad](app/privacidad/page.tsx) (Ley N.° 29733). |
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+## Tecnologías
 
-## Deploy to Vercel
+- **[Next.js 16](https://nextjs.org)** (App Router, Server Actions, React 19) + **TypeScript**
+- **[Prisma 7](https://www.prisma.io)** con adaptador `@prisma/adapter-pg`
+- **PostgreSQL**: RLS por bodega, triggers que fijan precios, totales, IGV, vuelto y numeración (el navegador nunca decide montos)
+- **[Auth.js](https://authjs.dev)** (credenciales + bcrypt, sesión JWT)
+- **Tailwind CSS** + componentes estilo shadcn/ui, íconos Lucide
+- **Recharts** (gráficos), **SheetJS** (Excel), **ZXing** (códigos de barras), **pdf.js** y **Tesseract.js** (OCR)
 
-Vercel deployment will guide you through creating a Supabase account and project.
+## Instalación local
 
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
+### Requisitos
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
+- Node.js **23.6 o superior** (los scripts de prueba importan `.ts` directamente)
+- PostgreSQL **15 o superior**
 
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
+### Pasos
 
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
+```bash
+# 1. Clonar e instalar
+git clone https://github.com/EdsonMore/Kusa-SaaS.git
+cd Kusa-SaaS
+npm install
 
-## Clone and run locally
+# 2. Crear la base de datos
+createdb kusa            # o: psql -c "create database kusa"
 
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
+# 3. Variables de entorno
+cp .env.example .env     # completa DATABASE_URL y AUTH_SECRET (npx auth secret)
 
-2. Create a Next.js app using the Supabase Starter template npx command
+# 4. Migraciones (crean tablas, el rol kusa_app, RLS y triggers) y cliente de Prisma
+npx prisma migrate deploy
+npx prisma generate
 
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+# 5. Levantar
+npm run dev
 ```
 
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+Abre <http://localhost:3000/register>, crea tu bodega y empieza a vender.
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+> **Producción:** la primera migración crea el rol `kusa_app` con una contraseña de desarrollo. En producción crea ese rol fuera de la migración con una contraseña secreta y actualiza `APP_DATABASE_URL`.
 
-5. You can now run the Next.js local development server:
+### Pruebas
 
-   ```bash
-   npm run dev
-   ```
+Scripts sin framework, con `assert`. Los que usan la BD trabajan dentro de una transacción que se deshace:
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+```bash
+node scripts/probar-importar.mjs      # validación de Excel/CSV y lectura de listas por OCR/PDF
+node scripts/probar-reportes.mjs      # rangos de fechas y CSV
+node scripts/probar-cliente-igv.mjs   # IGV, cliente, serie boleta/factura (BD)
+node scripts/probar-boleta.mjs        # numeración correlativa (BD)
+node scripts/probar-vuelto.mjs        # vuelto y productos inactivos (BD)
+node scripts/probar-vendedores.mjs    # alta de vendedores y permisos (BD)
+node scripts/probar-configuracion.mjs # datos de la bodega (BD)
+```
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+## Estructura
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+```
+app/            Rutas (caja, inventario, dashboard, reportes, boleta, vendedores, configuracion, legales)
+components/     UI compartida (shell, sidebar, diálogos, escáner)
+lib/            Prisma (db.ts), lógica pura de reportes e importación
+prisma/         schema.prisma y migraciones SQL (incluye RLS y triggers escritos a mano)
+scripts/        Pruebas
+```
 
-## Feedback and issues
+## Aviso
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
-
-## More Supabase examples
-
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+Los comprobantes que genera Kusa son representaciones impresas internas y **aún no se envían a SUNAT**. Para emitir comprobantes electrónicos válidos se requiere integrar un OSE/PSE.

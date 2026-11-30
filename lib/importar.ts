@@ -32,6 +32,38 @@ function numero(v: unknown) {
   return s === "" || !/^-?\d+(\.\d+)?$/.test(s) ? NaN : Number(s);
 }
 
+export type FilaTexto = { nombre: string; precio: string; stock: string; codigo_barras: string };
+
+const NUM = /^(?:s\/\.?)?\d+(?:[.,]\d{1,2})?$/i;
+
+/**
+ * Convierte texto de un PDF o de una foto (OCR) en filas para validarFilas.
+ * Heurística por línea: código de barras = 8–14 dígitos; al final, "[stock] precio"; al inicio, cantidad opcional.
+ * ponytail: heurística simple, el usuario corrige en la tabla; columnas por posición si los proveedores varían mucho.
+ */
+export function leerLineasTexto(texto: string): FilaTexto[] {
+  const filas: FilaTexto[] = [];
+  for (const linea of texto.split(/\r?\n/)) {
+    let resto = linea.replace(/[|\t]/g, " ").replace(/s\/\.?\s+(?=\d)/gi, "S/").trim();
+    const codigo = resto.match(/\b\d{8,14}\b/)?.[0] ?? "";
+    if (codigo) resto = resto.replace(codigo, " ");
+    const tokens = resto.split(/\s+/).filter(Boolean);
+
+    const finales: string[] = []; // números pegados al final: [stock] precio
+    while (tokens.length && NUM.test(tokens[tokens.length - 1]) && finales.length < 2) finales.unshift(tokens.pop()!);
+    if (!finales.length) continue;
+    const limpia = (s: string) => s.replace(/^s\/\.?/i, "");
+    const precio = limpia(finales[finales.length - 1]);
+    let stock = finales.length === 2 ? limpia(finales[0]) : "";
+    if (!stock && /^\d+$/.test(tokens[0] ?? "") && tokens.length > 1) stock = tokens.shift()!; // "24 Inca Kola 2.50"
+
+    const nombre = tokens.join(" ").replace(/^[\s\-–.:•*]+|[\s\-–.:•*]+$/g, "");
+    if (!/\p{L}{2,}/u.test(nombre) || /^(sub\s*)?total|^igv\b|^importe/i.test(nombre)) continue; // ruido del OCR, totales
+    filas.push({ nombre, precio, stock: stock || "0", codigo_barras: codigo });
+  }
+  return filas.slice(0, MAX_FILAS);
+}
+
 /** Valida filas leídas del archivo. `fila` es el número de fila en Excel (la 1 es el encabezado). */
 export function validarFilas(filas: Record<string, unknown>[]) {
   const validos: ProductoImportado[] = [];

@@ -26,6 +26,7 @@ export async function registrar(form: FormData) {
   const password = String(form.get("password") ?? "");
 
   if (!bodega || !nombre || !email.includes("@") || password.length < 8) redirect("/register?error=datos");
+  if (form.get("terminos") !== "on") redirect("/register?error=terminos");
 
   const hash = await bcrypt.hash(password, 10);
   const [{ id }] = await prisma.$queryRaw<{ id: string | null }[]>`

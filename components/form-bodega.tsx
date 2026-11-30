@@ -28,9 +28,26 @@ export function Pantalla({ titulo, subtitulo, children }: { titulo: string; subt
             </div>
             {children}
           </div>
+          <EnlacesLegales />
         </div>
       </div>
     </main>
+  );
+}
+
+/** Términos y Privacidad: footer del login/registro y de Configuración. */
+export function EnlacesLegales() {
+  const estilo = "underline-offset-4 hover:text-slate-900 hover:underline";
+  return (
+    <p className="flex justify-center gap-4 text-sm text-slate-500">
+      <a href="/terminos" className={estilo}>
+        Términos y Condiciones
+      </a>
+      <span aria-hidden>·</span>
+      <a href="/privacidad" className={estilo}>
+        Política de Privacidad
+      </a>
+    </p>
   );
 }
 

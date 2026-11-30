@@ -18,10 +18,17 @@ export async function cobrar(
   items: { productoId: string; cantidad: number }[],
   metodo: Metodo,
   montoRecibido?: number,
+  cliente?: { nombre?: string; doc?: string },
 ): Promise<Resultado> {
   const session = await auth();
   if (!session) return { ok: false, error: "Tu sesión venció. Vuelve a entrar." };
   if (!METODOS.includes(metodo)) return { ok: false, error: "Método de pago no válido" };
+  const clienteNombre = String(cliente?.nombre ?? "").trim().slice(0, 150) || null;
+  const clienteRuc = String(cliente?.doc ?? "").replace(/\s/g, "") || null;
+  if (clienteRuc && !/^(\d{8}|\d{11})$/.test(clienteRuc))
+    return { ok: false, error: "El DNI debe tener 8 dígitos y el RUC 11" };
+  if (clienteRuc?.length === 11 && !clienteNombre)
+    return { ok: false, error: "Para factura escribe la razón social del cliente" };
   if (!items.length || items.some((i) => !Number.isInteger(i.cantidad) || i.cantidad <= 0))
     return { ok: false, error: "Revisa las cantidades del carrito" };
   if (metodo === "efectivo" && !(Number(montoRecibido) >= 0))
@@ -43,7 +50,14 @@ export async function cobrar(
       }
 
       const venta = await tx.venta.create({
-        data: { tenantId, vendedorId: id, metodoPago: metodo, montoRecibido: metodo === "efectivo" ? montoRecibido : null },
+        data: {
+          tenantId,
+          vendedorId: id,
+          metodoPago: metodo,
+          montoRecibido: metodo === "efectivo" ? montoRecibido : null,
+          clienteNombre,
+          clienteRuc,
+        },
         select: { id: true },
       });
       await tx.ventaItem.createMany({

@@ -16,6 +16,7 @@ declare module "next-auth" {
 }
 
 const RUTAS_PUBLICAS = ["/login", "/register"];
+const RUTAS_LEGALES = ["/terminos", "/privacidad"]; // visibles con o sin sesión
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -48,6 +49,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     // Lo usa proxy.ts: sin sesión → /login; con sesión, /login y /register → inicio
     authorized({ auth, request: { nextUrl } }) {
+      if (RUTAS_LEGALES.includes(nextUrl.pathname)) return true;
       const publica = RUTAS_PUBLICAS.includes(nextUrl.pathname);
       if (publica && auth) return Response.redirect(new URL("/", nextUrl));
       return publica || !!auth;

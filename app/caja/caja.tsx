@@ -40,6 +40,7 @@ export function Caja({ productos }: { productos: Producto[] }) {
   const [eligiendoPago, setEligiendoPago] = useState(false);
   const [escaneando, setEscaneando] = useState(false);
   const [recibido, setRecibido] = useState<string | null>(null); // null = aún eligiendo método
+  const [cliente, setCliente] = useState({ nombre: "", doc: "" }); // vacío = "Cliente: Varios"
   const [hoja, setHoja] = useState(false); // carrito abierto (solo celular)
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [exito, setExito] = useState<{ id: string; boleta: string; total: number; vuelto: number | null } | null>(null);
@@ -52,6 +53,13 @@ export function Caja({ productos }: { productos: Producto[] }) {
   const unidades = carrito.reduce((s, l) => s + l.cantidad, 0);
   const lineaSel = carrito.find((l) => l.id === sel);
   const vuelto = Math.round((Number(recibido) - total) * 100) / 100; // en céntimos exactos
+  const factura = cliente.doc.length === 11;
+  const errorCliente =
+    cliente.doc && !/^(\d{8}|\d{11})$/.test(cliente.doc)
+      ? "El DNI tiene 8 dígitos y el RUC 11"
+      : factura && !cliente.nombre.trim()
+        ? "Para factura escribe la razón social"
+        : "";
 
   // Los avisos de éxito se van solos; los errores se quedan hasta cerrarlos
   useEffect(() => {
@@ -101,10 +109,12 @@ export function Caja({ productos }: { productos: Producto[] }) {
         carrito.map((l) => ({ productoId: l.id, cantidad: l.cantidad })),
         metodo,
         metodo === "efectivo" ? Number(recibido) : undefined,
+        cliente,
       );
       cerrarPago();
       if (r.ok) {
         limpiar();
+        setCliente({ nombre: "", doc: "" });
         setHoja(false);
         setAviso(null);
         setExito({ id: r.id, boleta: r.boleta, total: r.total, vuelto: metodo === "efectivo" ? r.vuelto : null });
@@ -421,13 +431,45 @@ export function Caja({ productos }: { productos: Producto[] }) {
               <span className="text-2xl font-bold">{recibido === null ? "¿Cómo paga?" : "Pago en efectivo"}</span>
               <span className="text-3xl font-black tabular-nums">{soles(total)}</span>
             </h2>
+            {recibido === null && (
+              <details open={!!(cliente.doc || cliente.nombre)} className="rounded-2xl border border-slate-200 p-3">
+                <summary className="cursor-pointer select-none font-semibold text-slate-700">
+                  Datos del cliente <span className="font-normal text-slate-500">(opcional · boleta o factura)</span>
+                </summary>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[10rem_1fr]">
+                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                    DNI o RUC
+                    <input
+                      value={cliente.doc}
+                      onChange={(e) => setCliente((c) => ({ ...c, doc: e.target.value.replace(/\D/g, "").slice(0, 11) }))}
+                      inputMode="numeric"
+                      placeholder="8 u 11 dígitos"
+                      className="h-12 rounded-xl border border-slate-300 px-3 text-base font-normal tabular-nums focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                    {factura ? "Razón social" : "Nombre del cliente"}
+                    <input
+                      value={cliente.nombre}
+                      onChange={(e) => setCliente((c) => ({ ...c, nombre: e.target.value }))}
+                      maxLength={150}
+                      placeholder={factura ? "Ej. Comercial Andina S.A.C." : "Varios"}
+                      className="h-12 rounded-xl border border-slate-300 px-3 text-base font-normal focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100"
+                    />
+                  </label>
+                </div>
+                <p className={`mt-2 text-sm ${errorCliente ? "font-semibold text-red-700" : "text-slate-500"}`} aria-live="polite">
+                  {errorCliente || (factura ? "Se emitirá FACTURA (serie F001)" : "Se emitirá BOLETA (serie B001)")}
+                </p>
+              </details>
+            )}
             {recibido === null ? (
               <div className="grid grid-cols-2 gap-3">
                 {METODOS.map(({ id, label, Icono, color }) => (
                   <button
                     key={id}
                     onClick={() => (id === "efectivo" ? setRecibido("") : pagar(id))}
-                    disabled={guardando}
+                    disabled={guardando || !!errorCliente}
                     className={`flex h-24 flex-col items-center justify-center gap-1 rounded-2xl text-xl font-bold text-white shadow-sm transition-colors disabled:opacity-40 ${color}`}
                   >
                     <Icono className="h-7 w-7" aria-hidden />
