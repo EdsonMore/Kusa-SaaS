@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  dueno    @map("dueño")
+  vendedor
+
+  @@map("rol_usuario")
+}
+
+enum MetodoPago {
+  efectivo
+  yape
+  plin
+  tarjeta
+
+  @@map("metodo_pago")
+}
+
+model Tenant {
+  id        String   @id @default(uuid()) @db.Uuid
+  nombre    String
+  ruc       String?
+  direccion String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  profiles  Profile[]
+  productos Producto[]
+  ventas    Venta[]
+
+  @@map("tenants")
+}
+
+model Profile {
+  id           String @id @default(uuid()) @db.Uuid
+  tenantId     String @map("tenant_id") @db.Uuid
+  nombre       String
+  email        String @unique
+  passwordHash String @map("password_hash")
+  rol          Rol    @default(vendedor)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  ventas Venta[]
+
+  @@index([tenantId])
+  @@map("profiles")
+}
+
+model Producto {
+  id           String  @id @default(uuid()) @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  nombre       String
+  precio       Decimal @db.Decimal(10, 2)
+  stock        Int     @default(0)
+  codigoBarras String? @map("codigo_barras")
+  activo       Boolean @default(true) // inactivo = no sale en la caja, sigue en inventario
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items  VentaItem[]
+
+  @@unique([tenantId, codigoBarras])
+  @@index([tenantId])
+  @@map("productos")
+}
+
+model Venta {
+  id         String     @id @default(uuid()) @db.Uuid
+  tenantId   String     @map("tenant_id") @db.Uuid
+  total      Decimal    @default(0) @db.Decimal(10, 2)
+  metodoPago MetodoPago @map("metodo_pago")
+  montoRecibido Decimal? @map("monto_recibido") @db.Decimal(10, 2)
+  vuelto        Decimal? @db.Decimal(10, 2)
+  serie         String   @default("B001") // la fija el trigger asignar_boleta
+  correlativo   Int      @default(0) // idem: siguiente número de la bodega
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  vendedorId String     @map("vendedor_id") @db.Uuid
+
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vendedor Profile     @relation(fields: [vendedorId], references: [id])
+  items    VentaItem[]
+
+  @@unique([tenantId, serie, correlativo])
+  @@index([tenantId, createdAt])
+  @@map("ventas")
+}
+
+model VentaItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  ventaId        String  @map("venta_id") @db.Uuid
+  productoId     String  @map("producto_id") @db.Uuid
+  cantidad       Int
+  precioUnitario Decimal @default(0) @map("precio_unitario") @db.Decimal(10, 2)
+
+  venta    Venta    @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@index([ventaId])
+  @@map("venta_items")
+}
