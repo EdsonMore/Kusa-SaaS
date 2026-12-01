@@ -82,6 +82,7 @@ model Venta {
   clienteRuc    String?  @map("cliente_ruc") // DNI (8) o RUC (11 → factura F001)
   serie         String   @default("B001") // la fija el trigger asignar_boleta
   correlativo   Int      @default(0) // idem: siguiente número de la bodega
+  tokenPublico  String   @unique @default(dbgenerated("gen_random_uuid()")) @map("token_publico") @db.Uuid // enlace /boleta/publica/[token]
   createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
   vendedorId String     @map("vendedor_id") @db.Uuid
 

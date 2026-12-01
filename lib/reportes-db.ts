@@ -30,7 +30,7 @@ export async function buscarVentas(userId: string, tenantId: string, params: Rec
         and v.created_at >= ${rango.desde}::date::timestamp at time zone 'America/Lima'
         and v.created_at < (${rango.hasta}::date + 1)::timestamp at time zone 'America/Lima'
         and (${metodo}::text is null or v.metodo_pago::text = ${metodo})
-      order by v.created_at desc`,
+      order by v.created_at desc, v.correlativo desc`,
   );
   return { ...rango, metodo, ventas };
 }

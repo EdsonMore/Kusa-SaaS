@@ -1,6 +1,6 @@
 // Prueba las funciones puras de reportes. Uso: node scripts/probar-reportes.mjs  (Node 23.6+ lee .ts)
 import assert from "node:assert/strict";
-import { calcularRango, filaCsv, hoyLima, numeroBoleta } from "../lib/reportes.ts";
+import { calcularRango, filaCsv, hoyLima, numeroBoleta, textoQrSunat } from "../lib/reportes.ts";
 
 const hoy = "2026-11-30"; // lunes
 assert.deepEqual(calcularRango("hoy", null, null, hoy), { periodo: "hoy", desde: hoy, hasta: hoy });
@@ -17,4 +17,8 @@ assert.equal(hoyLima(new Date("2026-12-01T03:00:00Z")), "2026-11-30"); // 10 p. 
 assert.equal(numeroBoleta({ serie: "B001", correlativo: 12 }), "B001-00000012");
 assert.equal(filaCsv(["a,b", 'di "hola"', null, 3.5]), '"a,b","di ""hola""","","3.5"');
 assert.equal(filaCsv(["=HYPERLINK(1)"]), `"'=HYPERLINK(1)"`); // sin fórmulas en Excel
+const qr = { ruc: "20123456789", serie: "B001", correlativo: 12, igv: 1.53, total: 10, fechaIso: "2026-11-30", resumen: "abc" };
+assert.equal(textoQrSunat({ ...qr, clienteDoc: null }), "20123456789|03|B001|00000012|1.53|10.00|2026-11-30|-|-|abc|");
+assert.equal(textoQrSunat({ ...qr, clienteDoc: "12345678" }).split("|").slice(7, 9).join(), "1,12345678");
+assert.equal(textoQrSunat({ ...qr, clienteDoc: "20999999991" }).split("|").slice(1, 2)[0], "01"); // RUC → factura
 console.log("OK: reportes");

@@ -50,6 +50,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // Lo usa proxy.ts: sin sesión → /login; con sesión, /login y /register → inicio
     authorized({ auth, request: { nextUrl } }) {
       if (RUTAS_LEGALES.includes(nextUrl.pathname)) return true;
+      if (nextUrl.pathname.startsWith("/boleta/publica/")) return true; // la página valida el token
       const publica = RUTAS_PUBLICAS.includes(nextUrl.pathname);
       if (publica && auth) return Response.redirect(new URL("/", nextUrl));
       return publica || !!auth;
