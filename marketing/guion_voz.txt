@@ -1,0 +1,66 @@
+GUION DE VOZ EN OFF — PITCH KUSA (40 segundos)
+================================================
+
+PERFIL DE LA VOZ
+- Masculina, adulta (30-40 años), cálida y cercana, como un vecino de confianza que te recomienda algo.
+- Peruana, con acento neutro de Lima o Piura. Nada de acento español, mexicano ni "locutor de radio".
+- Natural, NO robótica, NO tono de comercial gritado. Sonríe al hablar.
+- Ritmo: tranquilo al inicio (empatía), más ágil en las funciones, firme y orgulloso en el cierre.
+- Pausas naturales donde dice [pausa] (~0.4 s) y [pausa larga] (~0.8 s).
+- Pronunciación: "Kusa" = KÚ-sa (acento en la U). "Yape" = YÁ-pe.
+
+TEXTO EXACTO (cada línea arranca al inicio de su escena; el video dura 36.5 s)
+------------------------------------------------------------------------------
+[00:00.3]  ¿Cansado de anotar tus ventas en un cuaderno... y equivocarte con el vuelto?
+[00:05.2]  Conoce Kusa. La caja de tu bodega, ordenada.
+[00:09.7]  Escanea productos con tu celular,
+[00:12.7]  cobra en efectivo o Yape,
+[00:15.5]  y emite boletas con QR al instante.
+[00:18.7]  Controla tu inventario,
+[00:21.4]  cierra tu caja en un toque,
+[00:24.0]  y mira cuánto has ganado desde tu casa.
+[00:27.2]  Únete a la nueva era de bodegueros digitales.
+[00:30.7]  Kusa. Simple, rápido, y hecho para ti.
+
+OPCIÓN A — ElevenLabs (recomendada, la más natural)
+---------------------------------------------------
+1. Entra a elevenlabs.io > Text to Speech.
+2. Modelo: "Eleven Multilingual v2" (o el más nuevo multilingüe disponible).
+3. Voz: en Voice Library filtra Language = Spanish, Accent = Latin American / Peruvian, Gender = Male,
+   Use case = Narrative / Conversational. Escoge una voz cálida, no de "tráiler".
+   (Si quieres tu propia voz o la de un piurano real: Voice Cloning con 1-2 minutos de grabación limpia.)
+4. Ajustes:  Stability 40-50 %  |  Similarity 75 %  |  Style 20-30 %  |  Speaker boost ON  |  Speed 0.95
+5. Pega el texto SIN las marcas de tiempo. Reemplaza [pausa] por "..." y [pausa larga] por un salto de
+   línea en blanco (ElevenLabs respeta puntuación y saltos de párrafo como pausas).
+   Alternativa precisa: usa <break time="0.4s" /> y <break time="0.8s" />.
+6. Genera 3-4 versiones y quédate con la más natural. Descarga en MP3 44.1 kHz.
+
+OPCIÓN B — API de OpenAI (gpt-4o-mini-tts o el modelo TTS vigente)
+-------------------------------------------------------------------
+Usa el campo "instructions" para dirigir la actuación:
+
+  model: "gpt-4o-mini-tts"
+  voice: "ash"   (alternativas masculinas: "onyx", "echo"; prueba cuál suena más cálida)
+  response_format: "mp3"
+  instructions: "Habla como un hombre peruano de unos 35 años, con acento neutro de Lima o Piura,
+    cálido y cercano, como un vecino de confianza recomendando algo útil. Nada de tono de locutor ni
+    de robot. Empieza empático y pausado, acelera un poco al enumerar las funciones y termina firme y
+    con orgullo. Haz pausas naturales en los puntos suspensivos y entre frases. Pronuncia 'Kusa' como
+    KÚ-sa y 'Yape' como YÁ-pe."
+  input: (el texto sin marcas de tiempo, con "..." donde hay pausas)
+
+GENERACIÓN AUTOMÁTICA (recomendado)
+-----------------------------------
+El script marketing/video/generar_voz.mjs hace todo: genera cada frase, la coloca en su escena,
+normaliza el volumen, activa voz: true en src/Root.tsx y (con --render) exporta los dos MP4.
+
+  cd marketing/video
+  node generar_voz.mjs --render                       # pide la API key; Enter = voz gratuita es-PE
+  $env:OPENAI_API_KEY="sk-..."; node generar_voz.mjs --render       # PowerShell, OpenAI
+  $env:ELEVENLABS_API_KEY="..."; $env:ELEVENLABS_VOICE_ID="..."; node generar_voz.mjs --render
+
+Variables opcionales: OPENAI_TTS_MODEL, OPENAI_TTS_VOICE (por defecto "ash"), ELEVENLABS_MODEL, EDGE_VOICE.
+Las frases y el tono de cada una están en FRASES dentro del script.
+
+Tip: música de fondo suave (lo-fi o cumbia instrumental muy baja, -20 dB bajo la voz) le da mucha vida.
+Usa solo música libre de derechos (YouTube Audio Library, Pixabay Music).
